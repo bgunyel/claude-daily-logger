@@ -107,12 +107,12 @@ def main() -> None:
         return
 
     session_id = hook_input.get("session_id", "unknown")
-    source = hook_input.get("source", "unknown")
+    reason = hook_input.get("reason", "unknown")
     transcript_path_str = hook_input.get("transcript_path", "")
     cwd_str = hook_input.get("cwd") or os.getcwd()
 
     logging.info(
-        "SessionEnd fired: session=%s source=%s cwd=%s", session_id, source, cwd_str
+        "SessionEnd fired: session=%s reason=%s cwd=%s", session_id, reason, cwd_str
     )
 
     if not transcript_path_str or not isinstance(transcript_path_str, str):
