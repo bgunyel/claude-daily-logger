@@ -18,13 +18,8 @@ retrieval, no cross-session synthesis, no index. Pure logging.
 - Within a day, entries are appended to a single `YYYY-MM-DD.md` file per
   project; previous entries are never rewritten.
 
-The tool is stored at:
-
-```
-/home/bgunyel/source/ai/claude-daily-logger/
-```
-
-Its global state (registry, dedup, log file) lives at:
+The tool lives in this repository (referred to throughout this document
+as `<repo>`). Its global state (registry, dedup, log file) lives at:
 
 ```
 ~/.claude/memory-compiler/
@@ -48,14 +43,9 @@ master index, and seven lint checks. **All of that was deliberately dropped.**
 Only the daily-log flush path survived, plus a new first-time registration
 flow built on top of it.
 
-The original repo is preserved untouched at:
-
-```
-/home/bgunyel/source/ai/3rd-party/claude-memory-compiler
-```
-
-Refer to it for the full knowledge-base architecture if you ever want that
-layer back. Upstream's `AGENTS.md` is the authoritative spec for that system.
+Refer to the upstream repo for the full knowledge-base architecture if
+you ever want that layer back. Upstream's `AGENTS.md` is the
+authoritative spec for that system.
 
 ---
 
@@ -71,7 +61,7 @@ here so future sessions do not re-debate them.
 | 3 | **Per-project daily log directories**, location chosen by user. | User explicitly does not want a central dump; different projects live in different doc trees. |
 | 4 | **No default suggested log dir** in the bootstrap prompt. | User types the full absolute path every time a new project is registered. Avoids wrong guesses. |
 | 5 | **Every Claude run gets logged**, regardless of cwd. | No cwd filtering or allowlists — if the project is registered, the session is logged. |
-| 6 | **Project boundary = longest registered ancestor**, not git toplevel. | User's doc monorepo (`~/Documents/Technical/Projects/project-documents`) contains independent sub-projects that must have separate logs. Git toplevel would incorrectly merge them. |
+| 6 | **Project boundary = longest registered ancestor**, not git toplevel. | A doc monorepo (e.g. `~/projects/`) may contain independent sub-projects that must have separate logs. Git toplevel would incorrectly merge them. |
 | 7 | **Non-git directories are allowed** — project key can be any absolute path. | Daily logging should not require the working directory to be a git repo. |
 | 8 | **Compiler repo itself is not special-cased.** | Treated like any other project. |
 | 9 | **Keep upstream `compile.py`, `query.py`, `lint.py`, `AGENTS.md`, `knowledge/` in the original repo** (not here). | Future option to re-enable the KB layer without re-cloning. This repo stays pure. |
@@ -284,12 +274,12 @@ The registry `~/.claude/memory-compiler/projects.json` looks like:
 
 ```json
 {
-  "/home/bgunyel/Documents/.../project-documents/clause-and-effect": {
-    "daily_log_dir": "/home/bgunyel/Documents/.../clause-and-effect/daily",
+  "/home/me/projects/web-app": {
+    "daily_log_dir": "/home/me/projects/web-app/daily",
     "created_at": "2026-04-13T16:45:22+03:00"
   },
-  "/home/bgunyel/Documents/.../project-documents/micelio-data": {
-    "daily_log_dir": "/home/bgunyel/Documents/.../micelio-data/daily",
+  "/home/me/projects/data-pipeline": {
+    "daily_log_dir": "/home/me/projects/data-pipeline/daily",
     "created_at": "2026-04-13T16:50:11+03:00"
   }
 }
@@ -303,27 +293,26 @@ returns `None`, which triggers the bootstrap the next time
 
 ### Resolution examples
 
-Registry state: `clause-and-effect` and `micelio-data` (as above), plus
-`~/source/ai/claude-daily-logger`.
+Registry state: `web-app` and `data-pipeline` (as above), plus a third
+project at `~/code/claude-daily-logger`.
 
-| cwd at session start | Resolved key |
-|---|---|
-| `~/source/ai/claude-daily-logger` | `~/source/ai/claude-daily-logger` |
-| `~/source/ai/claude-daily-logger/hooks` | `~/source/ai/claude-daily-logger` (ancestor) |
-| `~/Documents/.../project-documents/clause-and-effect` | `…/clause-and-effect` |
-| `~/Documents/.../project-documents/clause-and-effect/drafts` | `…/clause-and-effect` (ancestor) |
-| `~/Documents/.../project-documents/micelio-data` | `…/micelio-data` |
-| `~/Documents/.../project-documents/new-project` | `None` → bootstrap fires |
-| `~/Documents/.../project-documents` (monorepo root) | `None` → bootstrap fires |
-| `/tmp/scratch` | `None` → bootstrap fires |
+| cwd at session start                  | Resolved key                                |
+|---------------------------------------|---------------------------------------------|
+| `~/code/claude-daily-logger`          | `~/code/claude-daily-logger`                |
+| `~/code/claude-daily-logger/hooks`    | `~/code/claude-daily-logger` (ancestor)     |
+| `~/projects/web-app`                  | `…/web-app`                                 |
+| `~/projects/web-app/drafts`           | `…/web-app` (ancestor)                      |
+| `~/projects/data-pipeline`            | `…/data-pipeline`                           |
+| `~/projects/new-project`              | `None` → bootstrap fires                    |
+| `~/projects` (monorepo root)          | `None` → bootstrap fires                    |
+| `/tmp/scratch`                        | `None` → bootstrap fires                    |
 
 ### Why this design beats git toplevel
 
-If the resolver used git toplevel, all of `clause-and-effect`,
-`micelio-data`, etc. would resolve to `~/Documents/.../project-documents`
-because that's the single git repo wrapping them. Every sub-project's
-session would share one daily log. That is exactly the failure mode
-this design avoids.
+If the resolver used git toplevel, all of `web-app`, `data-pipeline`,
+etc. would resolve to `~/projects` because that's the single git repo
+wrapping them. Every sub-project's session would share one daily log.
+That is exactly the failure mode this design avoids.
 
 ---
 
@@ -344,7 +333,7 @@ this design avoids.
      You must type an absolute path. No default is suggested.
 4. You answer. Claude runs:
    ```
-   uv run --directory /home/bgunyel/source/ai/claude-daily-logger \
+   uv run --directory <repo> \
      python scripts/registry.py register '<PROJECT_ROOT>' '<DAILY_LOG_DIR>'
    ```
 5. `projects.json` is updated. You continue your session normally.
@@ -368,7 +357,7 @@ path is left untouched. Decision #11 above.
 ### Dependencies
 
 ```bash
-cd /home/bgunyel/source/ai/claude-daily-logger
+cd <repo>
 uv sync
 ```
 
@@ -376,25 +365,25 @@ This creates `.venv` and installs `claude-agent-sdk` + `tzdata`.
 
 ### Hooks registration
 
-The hooks must be registered in `~/.claude/settings.json`. The merge
-has already been done, but for reference, the required entries are:
+The hooks must be registered in `~/.claude/settings.json`. Replace
+`<repo>` below with the absolute path to your local clone.
 
 ```json
 {
   "hooks": {
     "SessionStart": [
       {"matcher": "", "hooks": [{"type": "command",
-       "command": "uv run --directory /home/bgunyel/source/ai/claude-daily-logger python hooks/session-start.py",
+       "command": "uv run --directory <repo> python hooks/session-start.py",
        "timeout": 5}]}
     ],
     "SessionEnd": [
       {"matcher": "", "hooks": [{"type": "command",
-       "command": "uv run --directory /home/bgunyel/source/ai/claude-daily-logger python hooks/session-end.py",
+       "command": "uv run --directory <repo> python hooks/session-end.py",
        "timeout": 10}]}
     ],
     "PreCompact": [
       {"matcher": "", "hooks": [{"type": "command",
-       "command": "uv run --directory /home/bgunyel/source/ai/claude-daily-logger python hooks/pre-compact.py",
+       "command": "uv run --directory <repo> python hooks/pre-compact.py",
        "timeout": 10}]}
     ]
   }
@@ -406,15 +395,15 @@ The `uv run --directory <absolute-path>` form is critical — it lets
 The hook Python scripts themselves resolve their own paths via
 `Path(__file__)`, so they are cwd-independent.
 
-A timestamped backup of the previous `settings.json` is preserved at
-`~/.claude/settings.json.bak-<timestamp>` in case you need to revert.
+Before merging these entries, back up your existing settings:
+`cp ~/.claude/settings.json ~/.claude/settings.json.bak-$(date +%s)`.
 
 ---
 
 ## 9. Operational commands
 
 ```bash
-cd /home/bgunyel/source/ai/claude-daily-logger
+cd <repo>
 
 # Show all registered projects
 uv run python scripts/registry.py list
@@ -423,7 +412,7 @@ uv run python scripts/registry.py list
 uv run python scripts/registry.py resolve /path/to/dir
 
 # Look up a specific project's log dir
-uv run python scripts/registry.py get /home/bgunyel/source/ai/claude-daily-logger
+uv run python scripts/registry.py get /path/to/project
 
 # Manually register a new project (equivalent to what the bootstrap does)
 uv run python scripts/registry.py register /path/to/project /path/to/daily/logs
@@ -450,7 +439,7 @@ cat ~/.claude/memory-compiler/last-flush.json
 ## 10. File and directory map
 
 ```
-/home/bgunyel/source/ai/claude-daily-logger/     (repo — all code)
+<repo>/                                          (this repo — all code)
 ├── .gitignore
 ├── pyproject.toml
 ├── DESIGN.md                                    (this file)
@@ -559,10 +548,9 @@ registry, not at git.
 
 ### The compiler repo itself
 
-No special handling. If you launch Claude inside
-`/home/bgunyel/source/ai/claude-daily-logger`, `SessionStart` fires the
-bootstrap like for any other project. This is intentional (decision
-#8).
+No special handling. If you launch Claude inside this repo's own
+checkout, `SessionStart` fires the bootstrap like for any other
+project. This is intentional (decision #8).
 
 ---
 
@@ -646,9 +634,10 @@ rediscover them accidentally.
 - **`state.json`** — upstream tracks SHA-256 hashes of daily logs and
   cumulative API cost. Not used here.
 
-If any of these are wanted later, the original repo at
-`/home/bgunyel/source/ai/3rd-party/claude-memory-compiler` is the
-reference. Re-copying those pieces would be straightforward.
+If any of these are wanted later, the upstream
+[`claude-memory-compiler`](https://github.com/coleam00/claude-memory-compiler)
+repo is the reference. Re-copying those pieces would be
+straightforward.
 
 ---
 
