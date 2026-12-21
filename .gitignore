@@ -2,4 +2,11 @@ __pycache__/
 *.py[cod]
 .venv/
 .DS_Store
-uv.lock
+.idea/
+
+# Claude Code, local to one machine
+.claude/settings.local.json
+.claude/worktrees/
+
+# Environment variables
+.env
