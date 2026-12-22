@@ -1,0 +1,23 @@
+# The version check every repository runs, from agent-guards. Every merge into
+# main is a release, so a pull request into main must raise the version in
+# pyproject.toml by exactly one step above the latest
+# claude-daily-logger--vx.y.z tag.
+#
+# The check is named `version / version-check`; require it on main by that
+# name.
+name: version
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: version-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  version:
+    uses: bgunyel/agent-guards/.github/workflows/version-check.yml@agent-guards--v0.2.2

@@ -1,0 +1,10 @@
+# Ownership of every path in this repository.
+#
+# GitHub never requests review from a pull request's own author, so this
+# assigns nothing on Bertan's own PRs. It requests his review on a PR from
+# anyone else, and states ownership explicitly.
+#
+# Do not pair this with "Require review from Code Owners": a sole owner who
+# authors every PR cannot approve their own, so the rule would block every PR.
+
+* @bgunyel
