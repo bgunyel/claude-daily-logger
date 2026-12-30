@@ -20,4 +20,4 @@ concurrency:
 
 jobs:
   version:
-    uses: bgunyel/agent-guards/.github/workflows/version-check.yml@agent-guards--v0.2.2
+    uses: bgunyel/agent-guards/.github/workflows/version-check.yml@agent-guards--v0.3.0
