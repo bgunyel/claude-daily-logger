@@ -1,4 +1,4 @@
-# The guards' check, from agent-guards (written by its opt-in.sh, agent-guards--v0.2.2).
+# The guards' checks, from agent-guards (first written by its opt-in.sh).
 #
 # config-check: .claude/settings.json enables the plugin, and under
 # .claude/agent-guards.json the guards fire: a commit on main is refused, an
@@ -8,8 +8,12 @@
 # file. It runs the hooks of the release pinned below; moving the pin moves
 # them.
 #
-# The check is named `agent-guards / config-check`; require it on main by
-# that name.
+# server-check: no file of the pull request's head commit, or of the pushed
+# commit, names a real-looking database server. Its log gives the file and the
+# line, never the server.
+#
+# The checks are named `agent-guards / config-check` and
+# `agent-guards-servers / server-check`; require them on main by those names.
 name: guards
 
 on:
@@ -27,4 +31,7 @@ concurrency:
 
 jobs:
   agent-guards:
-    uses: bgunyel/agent-guards/.github/workflows/config-check.yml@agent-guards--v0.2.2
+    uses: bgunyel/agent-guards/.github/workflows/config-check.yml@agent-guards--v0.3.0
+
+  agent-guards-servers:
+    uses: bgunyel/agent-guards/.github/workflows/server-check.yml@agent-guards--v0.3.0
